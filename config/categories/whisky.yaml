@@ -1,0 +1,45 @@
+# カテゴリテンプレート — 機能設計書 §15.1 形式
+# 管理画面(Category Studio)から版管理・ロールバックできるようにする。
+category: whisky
+version: 1
+name_ja: ウイスキー
+required_views: [front, back_label, cap_seal, box]
+optional_views: [fill_level, lot_code]
+free_fields: [volume_ml, has_box, seal_intact]
+capture_guides:
+  front: 正面ラベル全体。反射を避けて真正面から
+  back_label: 裏ラベル全体。輸入者シールがあれば含める
+  cap_seal: キャップと封緘の接写
+  box: 箱がある場合は正面と底面
+rarity_conditions:
+  - code: old_label
+    question: ラベルのデザインが現行品と異なりますか(旧ラベル)
+    evidence_view: front
+    impact: 旧ラベル・終売ラベルは流通が少なく価値分岐になりやすい
+  - code: limited_release
+    question: 限定・数量表記・イベント名の記載がありますか
+    evidence_view: front
+    impact: 限定流通・記念ボトルは通常品と相場が分かれる
+  - code: fill_level_low
+    question: 液面が肩より下がっていますか
+    evidence_view: fill_level
+    impact: 液面低下は状態評価に影響(高額品ほど重要)
+  - code: seal_intact
+    question: 封緘・キャップシールは未開封のままですか
+    evidence_view: cap_seal
+    impact: 開封済み・封緘破れは比較事例の区分が変わる
+  - code: box_match
+    question: 箱とボトルの表記(年数・容量・ロット)は一致していますか
+    evidence_view: box
+    impact: 箱不一致は真贋リスク・評価減の確認点
+authenticity_checks:
+  - ラベル印刷の網点・フォントが既知真正品と整合するか
+  - キャップ封緘の形式が年代と整合するか
+  - 容量・度数表記と流通時期の整合
+research_sources: [official, auction_sold, specialist_archive]
+valuation_notes:
+  - 出品中価格と落札価格を混同しない(§10.3)
+  - 容量(700ml/750ml)・箱有無で比較層を分ける
+authenticity_language: 真贋リスク補助であり保証ではありません
+disclaimers:
+  - 酒類の販売・買取は行いません。参考情報の提供のみです

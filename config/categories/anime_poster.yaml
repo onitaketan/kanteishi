@@ -1,0 +1,39 @@
+# カテゴリテンプレート — 機能設計書 §15.1 形式(設計書の例を正式化)
+category: anime_poster
+version: 1
+name_ja: アニメポスター
+required_views: [front, back, copyright_closeup]
+optional_views: [corner_closeup, size_reference]
+free_fields: [size, pinholes, folds]
+capture_guides:
+  front: 全体を歪みなく。照明の映り込みを避ける
+  back: 裏面全体。シミ・テープ跡があれば含める
+  copyright_closeup: 右下(または端)の版権表記・製造表記の接写
+rarity_conditions:
+  - code: non_sale_mark
+    question: 非売品表記がありますか
+    evidence_view: copyright_closeup
+    impact: 非売品・配布品は市販品と相場が大きく分かれる
+  - code: first_print_copyright
+    question: 版権表記が初版(初期表記)ですか
+    evidence_view: copyright_closeup
+    impact: 初版/再版で価値分岐
+  - code: event_distribution
+    question: イベント名・劇場名などの配布元表記がありますか
+    evidence_view: front
+    impact: 配布イベント限定は希少条件
+  - code: unposted_condition
+    question: ピン穴・テープ跡・日焼けはありますか
+    evidence_view: front
+    impact: 未掲示状態(ピン穴なし)は評価が上がる
+  - code: printing_difference
+    question: 印刷の色味・裁ち位置が既知の版と異なりますか
+    evidence_view: front
+    impact: 印刷差・別版の可能性
+research_sources: [official, auction_sold, specialist_archive]
+valuation_notes:
+  - サイズ(B2/B1等)で比較層を分ける
+  - 折り目有無・巻きジワは状態区分に含める
+authenticity_language: 真贋リスク補助であり保証ではありません
+disclaimers:
+  - 権利物の画像公開は権利者の申立てにより非表示となる場合があります
