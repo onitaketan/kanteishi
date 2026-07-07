@@ -4,12 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@kanteishi/shared": "workspace:*"
+    "@kanteishi/shared": "workspace:*",
+    "pg": "^8.13.0"
   },
   "devDependencies": {
-    "typescript": "^5.5.4"
+    "@types/pg": "^8.11.10",
+    "typescript": "^5.5.4",
+    "vitest": "^2.0.5"
   }
 }
