@@ -15,7 +15,8 @@ $$;
 
 -- テストユーザー・調査データ
 insert into auth.users (id) values ('00000000-0000-0000-0000-000000000001');
-insert into users (id) values ('00000000-0000-0000-0000-000000000001');
+-- 0010 の自動プロビジョニングトリガーが users/wallets を作成済みの場合があるため冪等に
+insert into users (id) values ('00000000-0000-0000-0000-000000000001') on conflict (id) do nothing;
 insert into categories (id, code, name_ja) values ('00000000-0000-0000-0000-0000000000c1', 'whisky', 'ウイスキー');
 
 insert into artifacts (id, owner_user_id, category_id)
