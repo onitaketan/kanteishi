@@ -1,30 +1,43 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { getAuthedUser, supabaseServer } from '@/lib/supabase/server';
+import { apiError, notFound, unauthorized } from '@/lib/api/respond';
 import { runFastResolver } from '@/lib/identify/fast-resolver';
 import { supabaseCatalogLookup } from '@/lib/identify/catalog-lookup-supabase';
 
 /**
- * POST /v1/artifacts/{id}/identify — 無料検索開始(§12.1)
+ * POST /v1/artifacts/{id}/identify — 無料検索開始(§12.1)。ゲスト可・所有者のみ。
  * v0: AG-01 Fast Resolver(決定的照合)のみ。idempotency_key 必須。
- * TODO(W3): 認証(owner検証)、端末内検出結果(media_annotations)の取り込み、
- *           画像近傍検索フォールバック、クラウドOCR
+ * 画像ハッシュと端末内検出はDB(artifact_media/media_annotations)を正本として使い、
+ * クライアント送信値は補助入力に留める。
+ * TODO(W3): 画像近傍検索フォールバック、クラウドOCR、無料回数レート制限
  */
 
 const bodySchema = z.object({
   idempotency_key: z.string().min(8),
-  barcodes: z.array(z.string()).default([]),
-  ocr_texts: z.array(z.string()).default([]),
-  image_hashes: z.array(z.string()).default([]),
+  barcodes: z.array(z.string().max(64)).max(16).default([]),
+  ocr_texts: z.array(z.string().max(2000)).max(16).default([]),
+  image_hashes: z.array(z.string().max(64)).max(16).default([]),
 });
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  const db = supabaseServer();
+  const user = await getAuthedUser(db);
+  if (!user) return unauthorized();
+
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: 'invalid_request', details: parsed.error.flatten() }, { status: 400 });
+    return apiError(400, 'invalid_request', parsed.error.message);
   }
   const { idempotency_key, barcodes, ocr_texts, image_hashes } = parsed.data;
-  const db = supabaseAdmin();
+
+  // RLS + 明示チェック: 所有者以外は404
+  const { data: artifact } = await db
+    .from('artifacts')
+    .select('id, owner_user_id')
+    .eq('id', params.id)
+    .maybeSingle();
+  if (!artifact || artifact.owner_user_id !== user.id) return notFound();
 
   // 冪等: 同一キーの実行済みrunがあればその結果を返す(§12.4)
   const { data: existing } = await db
@@ -54,8 +67,31 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     });
   }
 
+  // DBを正本に入力を組み立てる(アップロード済みメディアのハッシュ+端末内検出バーコード)
+  const { data: mediaRows } = await db
+    .from('artifact_media')
+    .select('id, sha256, phash')
+    .eq('artifact_id', params.id);
+  const media = mediaRows ?? [];
+
+  const mediaIds = media.map((m) => m.id);
+  let detectedBarcodes: string[] = [];
+  if (mediaIds.length > 0) {
+    const { data: annotations } = await db
+      .from('media_annotations')
+      .select('text')
+      .in('media_id', mediaIds)
+      .eq('type', 'barcode');
+    detectedBarcodes = (annotations ?? []).map((a) => a.text).filter((t): t is string => Boolean(t));
+  }
+
+  const allBarcodes = [...new Set([...detectedBarcodes, ...barcodes])];
+  const allHashes = [
+    ...new Set([...media.map((m) => m.sha256), ...media.flatMap((m) => (m.phash ? [m.phash] : [])), ...image_hashes]),
+  ];
+
   const result = await runFastResolver(
-    { artifactId: params.id, barcodes, ocrTexts: ocr_texts, imageHashes: image_hashes },
+    { artifactId: params.id, barcodes: allBarcodes, ocrTexts: ocr_texts, imageHashes: allHashes },
     supabaseCatalogLookup(db),
   );
 
@@ -73,7 +109,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     .select('id')
     .single();
   if (runError) {
-    return NextResponse.json({ error: 'persist_failed', message: runError.message }, { status: 500 });
+    return apiError(500, 'persist_failed', runError.message);
   }
 
   if (result.candidates.length > 0) {
