@@ -71,7 +71,8 @@ describe.skipIf(!url)('調査パイプライン E2E', () => {
     db = new pg.Pool({ connectionString: url, max: 5 });
     const u = await db.query(`insert into auth.users (id) values (gen_random_uuid()) returning id`);
     userId = u.rows[0].id;
-    await db.query(`insert into users (id) values ($1)`, [userId]);
+    // 0010_auth_provisioning のトリガーが auth.users 挿入時に users/wallets を自動作成するため冪等に
+    await db.query(`insert into users (id) values ($1) on conflict (id) do nothing`, [userId]);
     const cat = await db.query(
       `insert into categories (code, name_ja) values ('whisky_test_' || substr(md5(random()::text), 1, 6), 'テスト') returning id`,
     );

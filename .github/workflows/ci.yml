@@ -45,8 +45,6 @@ jobs:
           done
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/ledger_test.sql
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: 22
